@@ -33,6 +33,21 @@ foreach(_lib_var LLAMA_LIBRARY LLAMA_COMMON_LIBRARY MTMD_LIBRARY GGML_LIBRARY GG
     endif()
 endforeach()
 
+include(CheckCXXSourceCompiles)
+function(vlm_check_mtmd_init_options)
+    set(CMAKE_REQUIRED_INCLUDES "${LLAMA_INCLUDE_DIR}")
+    set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+    unset(VLM_HAVE_MTMD_INIT_OPTIONS CACHE)
+    check_cxx_source_compiles([=[
+        #include <mtmd-helper.h>
+        void check() {
+            mtmd_helper_bitmap_init_from_buf(nullptr, nullptr, 0, false,
+                                             mtmd_helper_init_opt_default());
+        }
+    ]=] VLM_HAVE_MTMD_INIT_OPTIONS)
+endfunction()
+vlm_check_mtmd_init_options()
+
 add_library(vlm_core
     src/core/cpp/llama_vlm_model.cpp
     src/core/cpp/mtmd_image.cpp
@@ -42,6 +57,9 @@ add_library(vlm_core
     src/core/cpp/vlm_model_factory.cpp
     src/core/cpp/vlm_utils.cpp
 )
+if(VLM_HAVE_MTMD_INIT_OPTIONS)
+    target_compile_definitions(vlm_core PRIVATE VLM_HAVE_MTMD_INIT_OPTIONS)
+endif()
 
 target_include_directories(vlm_core
     PUBLIC

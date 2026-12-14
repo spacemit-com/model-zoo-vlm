@@ -30,28 +30,34 @@ void LogInfo(const char* fmt, ...) {
     va_end(args);
 }
 
+template <typename BitmapWrapper>
+mtmd_bitmap* TakeImageBitmap(BitmapWrapper decoded) {
+    if (decoded.video_ctx) {
+        // Release both resources when the decoder produces a video stream.
+        if (decoded.bitmap) {
+            mtmd_bitmap_free(decoded.bitmap);
+        }
+        mtmd_helper_video_free(decoded.video_ctx);
+        return nullptr;
+    }
+    return decoded.bitmap;
+}
+
 template <typename Decoder>
 mtmd_bitmap* DecodeBitmap(Decoder decode, mtmd_context* ctx,
-                            const unsigned char* data, size_t size) {
+                          const unsigned char* data, size_t size) {
+    // Image inference needs pixels, so keep placeholders disabled.
+#ifdef VLM_HAVE_MTMD_INIT_OPTIONS
+    return TakeImageBitmap(decode(ctx, data, size, false, mtmd_helper_init_opt_default()));
+#else
     if constexpr (std::is_invocable_v<Decoder, mtmd_context*,
                     const unsigned char*, size_t, bool>) {
-        // New helpers return a wrapper and accept a placeholder flag. Image
-        // inference needs decoded pixels, so placeholders must stay disabled.
-        auto decoded = decode(ctx, data, size, false);
-        if (decoded.video_ctx) {
-            // This API returns one bitmap, not a video stream. Release both
-            // wrapper resources instead of leaking an unsupported video input.
-            if (decoded.bitmap) {
-                mtmd_bitmap_free(decoded.bitmap);
-            }
-            mtmd_helper_video_free(decoded.video_ctx);
-            return nullptr;
-        }
-        return decoded.bitmap;
+        return TakeImageBitmap(decode(ctx, data, size, false));
     } else {
         // Preserve runtimes whose helper directly returns an owned bitmap.
         return decode(ctx, data, size);
     }
+#endif
 }
 
 }  // namespace
