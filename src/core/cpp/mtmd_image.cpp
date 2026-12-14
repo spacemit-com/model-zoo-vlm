@@ -45,7 +45,7 @@ mtmd_bitmap* TakeImageBitmap(BitmapWrapper decoded) {
 
 template <typename Decoder>
 mtmd_bitmap* DecodeBitmap(Decoder decode, mtmd_context* ctx,
-                          const unsigned char* data, size_t size) {
+                            const unsigned char* data, size_t size) {
     // Image inference needs pixels, so keep placeholders disabled.
 #ifdef VLM_HAVE_MTMD_INIT_OPTIONS
     return TakeImageBitmap(decode(ctx, data, size, false, mtmd_helper_init_opt_default()));

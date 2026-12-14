@@ -40,7 +40,7 @@ LlamaSampler::~LlamaSampler() {
 }
 
 bool LlamaSampler::Initialize(const VlmGenerationConfig& config,
-                              const llama_model* model, std::string* error) {
+                                const llama_model* model, std::string* error) {
     if (sampler_) {
         llama_sampler_free(sampler_);
     }
