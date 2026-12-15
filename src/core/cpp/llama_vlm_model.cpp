@@ -101,7 +101,7 @@ bool LlamaVlmModel::Initialize(const VlmModelConfig& config,
         }
     }
 
-    if (!sampler_.Initialize(config.generation, error)) {
+    if (!sampler_.Initialize(config.generation, model_, error)) {
         Shutdown();
         return false;
     }
@@ -391,7 +391,7 @@ bool LlamaVlmModel::UpdateGenerationConfig(const VlmGenerationConfig& config,
                                             std::string* error) {
     std::lock_guard<std::mutex> lock(mutex_);
     config_.generation = config;
-    return sampler_.Initialize(config, error);
+    return !model_ || sampler_.Initialize(config, model_, error);
 }
 
 VlmGenerationConfig LlamaVlmModel::GetGenerationConfig() const {

@@ -9,10 +9,26 @@
 #include "sampler.h"
 
 #include <llama.h>
+#include <type_traits>
 
 #include "vlm_utils.h"
 
 namespace vlm {
+
+namespace {
+
+template <typename Init>
+llama_sampler* CreatePenaltySampler(Init init, const llama_model* model, float repeat_penalty) {
+    const int32_t last_n = repeat_penalty > 1.0F ? 64 : 0;
+    if constexpr (std::is_invocable_v<Init, int32_t, int32_t, float, float, float>) {
+        const auto* vocab = llama_model_get_vocab(model);
+        return init(llama_vocab_n_tokens(vocab), last_n, repeat_penalty, 0.0F, 0.0F);
+    } else {
+        return init(last_n, repeat_penalty, 0.0F, 0.0F);
+    }
+}
+
+}  // namespace
 
 LlamaSampler::LlamaSampler() = default;
 
@@ -24,7 +40,7 @@ LlamaSampler::~LlamaSampler() {
 }
 
 bool LlamaSampler::Initialize(const VlmGenerationConfig& config,
-                                std::string* error) {
+                                const llama_model* model, std::string* error) {
     if (sampler_) {
         llama_sampler_free(sampler_);
     }
@@ -35,9 +51,7 @@ bool LlamaSampler::Initialize(const VlmGenerationConfig& config,
     llama_sampler_chain_add(chain, llama_sampler_init_top_k(config.top_k));
     llama_sampler_chain_add(chain, llama_sampler_init_top_p(config.top_p, 1));
     llama_sampler_chain_add(chain,
-        llama_sampler_init_penalties(
-            static_cast<int32_t>(config.repeat_penalty > 1.0F ? 64 : 0),
-            config.repeat_penalty, 0.0F, 0.0F));
+        CreatePenaltySampler(llama_sampler_init_penalties, model, config.repeat_penalty));
     llama_sampler_chain_add(chain, llama_sampler_init_dist(42));
 
     sampler_ = chain;

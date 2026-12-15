@@ -25,7 +25,8 @@ public:
     LlamaSampler();
     ~LlamaSampler();
 
-    bool Initialize(const VlmGenerationConfig& config, std::string* error);
+    bool Initialize(const VlmGenerationConfig& config, const llama_model* model,
+                    std::string* error);
     bool Sample(llama_context* ctx, const llama_model* model,
                 int max_tokens, std::string* output,
                 VlmUsage* usage, std::string* error);
